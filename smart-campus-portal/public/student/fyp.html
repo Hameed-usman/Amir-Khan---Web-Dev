@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FYP Project — CUSIT Smart Campus</title>
+  <link rel="stylesheet" href="/css/main.css">
+</head>
+
+<body>
+  <div class="dashboard-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="brand-icon">🎓</div>
+          <div class="brand-text">
+            <h3>Smart Campus</h3>
+            <span>Student Portal</span>
+          </div>
+        </div>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section">
+          <div class="nav-section-title">Main</div>
+          <a class="nav-item" href="/student/dashboard.html"><span class="nav-icon">📊</span> Dashboard</a>
+        </div>
+        <div class="nav-section">
+          <div class="nav-section-title">Services</div>
+          <a class="nav-item" href="/student/complaints.html"><span class="nav-icon">📋</span> My Complaints</a>
+          <a class="nav-item" href="/student/events.html"><span class="nav-icon">📅</span> Events</a>
+          <a class="nav-item active" href="/student/fyp.html"><span class="nav-icon">🔬</span> FYP Project</a>
+          <a class="nav-item" href="/student/notifications.html">
+            <span class="nav-icon">🔔</span> Notifications
+            <span class="nav-badge" id="sidebarNotifs" style="display:none;">0</span>
+          </a>
+        </div>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="sidebar-user">
+          <div class="avatar" id="userAvatar">S</div>
+          <div class="user-info">
+            <div class="name" id="sidebarName">Student</div>
+            <div class="role">Student</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-content">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+          <div>
+            <h1>FYP Project</h1>
+            <span class="breadcrumb">Home / FYP Project</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button class="notif-btn" title="Notifications" onclick="window.location.href='/student/notifications.html'">
+            🔔<span class="badge" id="notifBadge" style="display:none;">0</span>
+          </button>
+          <span class="user-greeting">Hello, <strong id="topbarName">Student</strong></span>
+          <button class="logout-btn" onclick="logout()">Logout</button>
+        </div>
+      </header>
+
+      <div class="content" id="mainContent">
+        <div class="loading-overlay" style="min-height:300px;">
+          <div class="spinner"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Group Modal -->
+  <div class="modal-overlay" id="createModal" style="display:none;">
+    <div class="modal-panel" id="createPanel">
+      <div class="modal-header">
+        <h3>🔬 Create FYP Group</h3>
+        <button class="modal-close" onclick="closeCreateModal()">&times;</button>
+      </div>
+      <form id="createForm" onsubmit="submitGroup(event)">
+        <div class="modal-body">
+          <div class="form-group">
+            <label>Project Title *</label>
+            <input type="text" id="grpTitle" class="form-control" required maxlength="300"
+              placeholder="e.g. Smart Campus Portal">
+          </div>
+          <div class="form-group">
+            <label>Project Description *</label>
+            <textarea id="grpDesc" class="form-control form-textarea" rows="4" required
+              placeholder="Describe your final year project..."></textarea>
+          </div>
+          <div class="form-hint"><span>ℹ️</span> You will become the group leader. You can add up to 3 more members
+            later.</div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeCreateModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btnSubmitGrp">Create Group</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Member Modal -->
+  <div class="modal-overlay" id="memberModal" style="display:none;">
+    <div class="modal-panel" id="memberPanel" style="max-width:400px;">
+      <div class="modal-header">
+        <h3>Add Team Member</h3>
+        <button class="modal-close" onclick="closeMemberModal()">&times;</button>
+      </div>
+      <form id="memberForm" onsubmit="addMember(event)">
+        <div class="modal-body">
+          <div class="form-group">
+            <label>Student Email *</label>
+            <input type="email" id="memEmail" class="form-control" required placeholder="student@university.edu">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeMemberModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btnAddMem">Add Member</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Create Milestone Modal -->
+  <div class="modal-overlay" id="milestoneModal" style="display:none;">
+    <div class="modal-panel" id="milestonePanel" style="max-width:450px;">
+      <div class="modal-header">
+        <h3>Add Milestone</h3>
+        <button class="modal-close" onclick="closeMilestoneModal()">&times;</button>
+      </div>
+      <form id="milestoneForm" onsubmit="addMilestone(event)">
+        <div class="modal-body">
+          <div class="form-group">
+            <label>Milestone Title *</label>
+            <input type="text" id="msTitle" class="form-control" required placeholder="e.g. SRS Document">
+          </div>
+          <div class="form-group">
+            <label>Due Date</label>
+            <input type="date" id="msDate" class="form-control" style="padding-left:14px;">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeMilestoneModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btnAddMs">Create</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/js/toast.js"></script>
+  <script src="/js/api.js"></script>
+  <script>
+    const user = requireAuth('student');
+    let myGroup = null;
+
+    if (user) initPage(user);
+
+    function initPage(u) {
+      document.getElementById('topbarName').textContent = u.full_name.split(' ')[0];
+      document.getElementById('sidebarName').textContent = u.full_name;
+      document.getElementById('userAvatar').textContent = u.full_name.charAt(0).toUpperCase();
+      loadGroup();
+    }
+
+    async function loadGroup() {
+      const res = await apiGet('/fyp/my-group');
+      if (!res || !res.success) {
+        document.getElementById('mainContent').innerHTML = '<div class="empty-state"><p>Error loading FYP data.</p></div>';
+        return;
+      }
+
+      myGroup = res.data;
+      if (!myGroup) {
+        renderNoGroup();
+      } else {
+        renderGroupDashboard();
+      }
+    }
+
+    function renderNoGroup() {
+      document.getElementById('mainContent').innerHTML = `
+        <div class="content-header">
+          <h2>FYP Project 🔬</h2>
+          <p>You are not part of an FYP group yet.</p>
+        </div>
+        <div class="empty-state" style="padding:60px 20px;">
+          <div class="empty-icon">👥</div>
+          <h3 style="margin-bottom:12px;">Start your Final Year Project</h3>
+          <p style="color:var(--text-muted); margin-bottom:24px;">Create a new group and invite your peers to join.</p>
+          <button class="btn btn-primary" onclick="openCreateModal()">+ Create FYP Group</button>
+        </div>
+      `;
+    }
+
+    function renderGroupDashboard() {
+      const g = myGroup;
+      const myRole = g.members.find(m => m.student_id === user.id)?.role;
+      const isLeader = myRole === 'Leader';
+
+      const statusMap = { 'Pending': 'badge-warning', 'Approved': 'badge-success', 'Rejected': 'badge-escalated', 'In Progress': 'badge-info', 'Completed': 'badge-primary' };
+      const statusClass = statusMap[g.status] || 'badge-secondary';
+
+      const steps = ['Pending', 'Approved', 'In Progress', 'Completed'];
+      let currentIdx = steps.indexOf(g.status);
+      if (currentIdx === -1) currentIdx = 0; // If rejected, fallback
+
+      let stepperHtml = '<div class="stepper">';
+      steps.forEach((s, idx) => {
+        let sc = idx < currentIdx ? 'completed' : idx === currentIdx ? 'active' : '';
+        if (g.status === 'Rejected' && s === 'Pending') sc = 'rejected';
+        stepperHtml += `
+          <div class="step ${sc}">
+            <div class="step-circle">${idx < currentIdx ? '✓' : g.status === 'Rejected' && idx === 0 ? '✕' : (idx + 1)}</div>
+            <div class="step-label">${s}</div>
+          </div>
+        `;
+      });
+      stepperHtml += '</div>';
+
+      const membersHtml = g.members.map(m => `
+        <div class="mem-card">
+          <div class="mem-avatar">${m.full_name.charAt(0).toUpperCase()}</div>
+          <div class="mem-info">
+            <div class="mem-name">${escapeHtml(m.full_name)} <span class="badge ${m.role === 'Leader' ? 'badge-primary' : 'badge-secondary'}" style="font-size:0.7rem;">${m.role}</span></div>
+            <div class="mem-email">${escapeHtml(m.email)}</div>
+          </div>
+          ${isLeader && m.student_id !== user.id ? `<button class="btn btn-sm btn-outline btn-danger" onclick="removeMember('${m.student_id}')">Remove</button>` : ''}
+        </div>
+      `).join('');
+
+      const milestonesHtml = g.milestones.length === 0
+        ? '<p style="color:var(--text-muted);">No milestones created yet.</p>'
+        : g.milestones.map(ms => {
+          let badge = ms.status === 'Pending' ? 'badge-warning' : ms.status === 'Submitted' ? 'badge-info' : ms.status === 'Approved' ? 'badge-success' : 'badge-escalated';
+          let actionBtn = '';
+          if (ms.status === 'Pending' || ms.status === 'Rejected') {
+            actionBtn = `<button class="btn btn-sm btn-primary" onclick="submitMilestone('${ms.id}')">Submit Update</button>`;
+          }
+          return `
+              <div class="ms-item">
+                <div style="flex:1;">
+                  <div style="font-weight:600; margin-bottom:4px;">${escapeHtml(ms.title)}</div>
+                  <div style="font-size:0.8rem; color:var(--text-muted);">Due: ${ms.due_date ? formatDate(ms.due_date) : 'No date'}</div>
+                </div>
+                <div style="display:flex; align-items:center; gap:12px;">
+                  <span class="badge ${badge}">${ms.status}</span>
+                  ${actionBtn}
+                </div>
+              </div>
+            `;
+        }).join('');
+
+      document.getElementById('mainContent').innerHTML = `
+        <div class="content-header">
+          <h2>FYP Project 🔬</h2>
+          <p>Manage your group and track progress.</p>
+        </div>
+
+        <div class="section-card" style="margin-bottom:24px;">
+          <div class="section-body">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:20px;">
+              <div>
+                <h3 style="font-size:1.4rem; margin-bottom:8px;">${escapeHtml(g.project_title)}</h3>
+                <p style="color:var(--text-secondary); max-width:800px;">${escapeHtml(g.description)}</p>
+              </div>
+              <span class="badge ${statusClass}" style="font-size:0.9rem; padding:6px 12px;">Status: ${g.status}</span>
+            </div>
+            
+            ${stepperHtml}
+
+            <div style="margin-top:20px; padding-top:20px; border-top:1px solid var(--border);">
+              <div style="font-weight:600; margin-bottom:8px;">👨‍🏫 Supervisor</div>
+              <div>${g.supervisor_name ? `Dr. ${escapeHtml(g.supervisor_name)}` : '<span style="color:var(--text-muted); font-style:italic;">Pending assignment by Admin</span>'}</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:24px; @media(max-width:768px){grid-template-columns:1fr;}">
+          <!-- Members -->
+          <div class="section-card">
+            <div class="section-header" style="display:flex; justify-content:space-between; align-items:center;">
+              <h3>Team Members (${g.members.length}/4)</h3>
+              ${isLeader && g.members.length < 4 ? '<button class="btn btn-sm btn-outline" onclick="openMemberModal()">+ Add Member</button>' : ''}
+            </div>
+            <div class="section-body" style="display:flex; flex-direction:column; gap:12px;">
+              ${membersHtml}
+            </div>
+          </div>
+
+          <!-- Milestones -->
+          <div class="section-card">
+            <div class="section-header" style="display:flex; justify-content:space-between; align-items:center;">
+              <h3>Milestones</h3>
+              ${isLeader ? '<button class="btn btn-sm btn-outline" onclick="openMilestoneModal()">+ Add Milestone</button>' : ''}
+            </div>
+            <div class="section-body" style="display:flex; flex-direction:column; gap:12px;">
+              ${milestonesHtml}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Modal helpers
+    function openCreateModal() { document.getElementById('createModal').style.display = 'flex'; setTimeout(() => document.getElementById('createPanel').classList.add('open'), 10); }
+    function closeCreateModal() { document.getElementById('createPanel').classList.remove('open'); setTimeout(() => document.getElementById('createModal').style.display = 'none', 300); }
+
+    function openMemberModal() { document.getElementById('memberModal').style.display = 'flex'; setTimeout(() => document.getElementById('memberPanel').classList.add('open'), 10); }
+    function closeMemberModal() { document.getElementById('memberPanel').classList.remove('open'); setTimeout(() => document.getElementById('memberModal').style.display = 'none', 300); }
+
+    function openMilestoneModal() { document.getElementById('milestoneModal').style.display = 'flex'; setTimeout(() => document.getElementById('milestonePanel').classList.add('open'), 10); }
+    function closeMilestoneModal() { document.getElementById('milestonePanel').classList.remove('open'); setTimeout(() => document.getElementById('milestoneModal').style.display = 'none', 300); }
+
+    // API Actions
+    async function submitGroup(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btnSubmitGrp');
+      btn.disabled = true; btn.textContent = 'Creating...';
+      const res = await apiPost('/fyp/groups', {
+        project_title: document.getElementById('grpTitle').value.trim(),
+        description: document.getElementById('grpDesc').value.trim()
+      });
+      btn.disabled = false; btn.textContent = 'Create Group';
+      if (res && res.success) {
+        showToast('Group created!', 'success');
+        closeCreateModal(); loadGroup();
+      } else showToast(res ? res.message : 'Error', 'error');
+    }
+
+    async function addMember(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btnAddMem');
+      btn.disabled = true; btn.textContent = 'Adding...';
+      const res = await apiPost('/fyp/groups/' + myGroup.id + '/members', {
+        email: document.getElementById('memEmail').value.trim()
+      });
+      btn.disabled = false; btn.textContent = 'Add Member';
+      if (res && res.success) {
+        showToast('Member added!', 'success');
+        closeMemberModal(); loadGroup();
+      } else showToast(res ? res.message : 'Error', 'error');
+    }
+
+    async function removeMember(studentId) {
+      if (!confirm('Remove this member?')) return;
+      const res = await apiDelete('/fyp/groups/' + myGroup.id + '/members/' + studentId);
+      if (res && res.success) { showToast('Member removed', 'success'); loadGroup(); }
+      else showToast(res ? res.message : 'Error', 'error');
+    }
+
+    async function addMilestone(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btnAddMs');
+      btn.disabled = true; btn.textContent = 'Creating...';
+      const res = await apiPost('/fyp/groups/' + myGroup.id + '/milestones', {
+        title: document.getElementById('msTitle').value.trim(),
+        due_date: document.getElementById('msDate').value || null
+      });
+      btn.disabled = false; btn.textContent = 'Create';
+      if (res && res.success) {
+        showToast('Milestone created!', 'success');
+        closeMilestoneModal(); loadGroup();
+      } else showToast(res ? res.message : 'Error', 'error');
+    }
+
+    async function submitMilestone(id) {
+      if (!confirm('Submit this milestone update?')) return;
+      const res = await apiPatch('/fyp/milestones/' + id);
+      if (res && res.success) { showToast('Milestone submitted', 'success'); loadGroup(); }
+      else showToast(res ? res.message : 'Error', 'error');
+    }
+
+    function escapeHtml(s) { if (!s) return ''; const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+    function formatDate(d) { return new Date(d).toLocaleDateString(); }
+  </script>
+
+  <style>
+    /* Stepper */
+    .stepper {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 24px;
+      position: relative;
+      max-width: 600px;
+    }
+
+    .stepper::before {
+      content: '';
+      position: absolute;
+      top: 15px;
+      left: 30px;
+      right: 30px;
+      height: 2px;
+      background: var(--border);
+      z-index: 1;
+    }
+
+    .step {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      z-index: 2;
+      position: relative;
+    }
+
+    .step-circle {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--card-bg);
+      border: 2px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      color: var(--text-muted);
+      transition: var(--transition);
+    }
+
+    .step-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .step.active .step-circle {
+      border-color: var(--primary);
+      color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(26, 60, 110, 0.1);
+    }
+
+    .step.active .step-label {
+      color: var(--primary);
+    }
+
+    .step.completed .step-circle {
+      background: var(--success);
+      border-color: var(--success);
+      color: white;
+    }
+
+    .step.completed .step-label {
+      color: var(--success);
+    }
+
+    .step.rejected .step-circle {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: white;
+    }
+
+    .step.rejected .step-label {
+      color: var(--accent);
+    }
+
+    /* Members */
+    .mem-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .mem-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary-light), var(--primary));
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+    }
+
+    .mem-info {
+      flex: 1;
+    }
+
+    .mem-name {
+      font-weight: 600;
+      font-size: 0.9rem;
+      margin-bottom: 2px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mem-email {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    /* Milestones */
+    .ms-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--bg);
+    }
+
+    /* Modals */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(4px);
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      animation: fadeIn 0.2s ease;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+      }
+
+      to {
+        opacity: 1;
+      }
+    }
+
+    .modal-panel {
+      background: var(--card-bg);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 580px;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.2);
+      transform: translateY(30px) scale(0.96);
+      opacity: 0;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .modal-panel.open {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-header h3 {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .modal-close {
+      width: 32px;
+      height: 32px;
+      border: none;
+      background: var(--bg);
+      border-radius: 8px;
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .modal-body {
+      padding: 20px 24px;
+    }
+
+    .modal-footer {
+      padding: 16px 24px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</body>
+
+</html>

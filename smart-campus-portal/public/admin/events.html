@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Event Management — CUSIT Smart Campus Admin</title>
+  <meta name="description" content="Admin event management. Create, manage, and monitor campus events.">
+  <link rel="stylesheet" href="/css/main.css">
+</head>
+<body>
+  <div class="dashboard-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="brand-icon">🎓</div>
+          <div class="brand-text">
+            <h3>Smart Campus</h3>
+            <span>Admin Panel</span>
+          </div>
+        </div>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section">
+          <div class="nav-section-title">Main</div>
+          <a class="nav-item" href="/admin/dashboard.html">
+            <span class="nav-icon">📊</span> Dashboard
+          </a>
+        </div>
+        <div class="nav-section">
+          <div class="nav-section-title">Management</div>
+          <a class="nav-item" href="/admin/complaints.html">
+            <span class="nav-icon">📋</span> Complaints
+          </a>
+          <a class="nav-item active" href="/admin/events.html">
+            <span class="nav-icon">📅</span> Events
+          </a>
+          <a class="nav-item" href="#fyp">
+            <span class="nav-icon">🔬</span> FYP Reviews
+          </a>
+          <a class="nav-item" href="#announcements">
+            <span class="nav-icon">📢</span> Announcements
+          </a>
+          <a class="nav-item" href="#analytics">
+            <span class="nav-icon">📈</span> Analytics
+          </a>
+        </div>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="sidebar-user">
+          <div class="avatar" id="userAvatar">A</div>
+          <div class="user-info">
+            <div class="name" id="sidebarName">Admin</div>
+            <div class="role">Administrator</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-content">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+          <div>
+            <h1>Event Management</h1>
+            <span class="breadcrumb">Home / Events</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button class="notif-btn" title="Notifications">🔔</button>
+          <span class="user-greeting">Hello, <strong id="topbarName">Admin</strong></span>
+          <button class="logout-btn" onclick="logout()">Logout</button>
+        </div>
+      </header>
+
+      <div class="content">
+        <div class="content-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+          <div>
+            <h2>Event Management 📅</h2>
+            <p>Create, manage, and monitor campus events.</p>
+          </div>
+          <button class="btn btn-primary" style="width:auto;" onclick="openCreateModal()" id="createEventBtn">
+            <span>+</span> Create Event
+          </button>
+        </div>
+
+        <!-- Events Table -->
+        <div class="section-card">
+          <div class="section-body" style="padding:0;overflow-x:auto;">
+            <table class="data-table" id="eventsTable">
+              <thead>
+                <tr>
+                  <th>Title</th>
+                  <th>Date</th>
+                  <th>Location</th>
+                  <th>Seats</th>
+                  <th>Status</th>
+                  <th>Registrations</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="eventsBody">
+                <tr><td colspan="7"><div class="loading-overlay"><div class="spinner"></div></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Event Modal -->
+  <div class="modal-overlay" id="createModal" style="display:none;">
+    <div class="modal-panel" id="createPanel">
+      <div class="modal-header">
+        <h3>📅 Create New Event</h3>
+        <button class="modal-close" onclick="closeCreateModal()">&times;</button>
+      </div>
+      <form id="createForm" onsubmit="submitEvent(event)">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="evTitle">Title *</label>
+            <div class="input-wrapper">
+              <span class="input-icon">📌</span>
+              <input type="text" id="evTitle" class="form-control" placeholder="Event title" required maxlength="200">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="evDesc">Description</label>
+            <textarea id="evDesc" class="form-control form-textarea" rows="3" placeholder="Event description..." maxlength="1000"></textarea>
+          </div>
+          <div class="form-row">
+            <div class="form-group" style="flex:1;">
+              <label for="evDate">Date & Time *</label>
+              <input type="datetime-local" id="evDate" class="form-control" style="padding-left:14px;" required>
+            </div>
+            <div class="form-group" style="flex:1;">
+              <label for="evSeats">Total Seats *</label>
+              <input type="number" id="evSeats" class="form-control" style="padding-left:14px;" placeholder="e.g. 100" min="1" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="evLocation">Location *</label>
+            <div class="input-wrapper">
+              <span class="input-icon">📍</span>
+              <input type="text" id="evLocation" class="form-control" placeholder="e.g. Main Auditorium" required maxlength="200">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline btn-sm" onclick="closeCreateModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-sm" style="width:auto;" id="submitBtn">Create Event</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Registrations Panel -->
+  <div class="detail-overlay" id="regOverlay" style="display:none;">
+    <div class="detail-panel" id="regPanel">
+      <div class="detail-header">
+        <h3 id="regTitle">Registered Students</h3>
+        <button class="modal-close" onclick="closeRegPanel()">&times;</button>
+      </div>
+      <div class="detail-body" id="regBody">
+        <div class="loading-overlay"><div class="spinner"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/toast.js"></script>
+  <script src="/js/api.js"></script>
+  <script>
+    var user = requireAuth('admin');
+    if (user) { initPage(user); }
+
+    function initPage(u) {
+      var fn = u.full_name.split(' ')[0];
+      document.getElementById('topbarName').textContent = fn;
+      document.getElementById('sidebarName').textContent = u.full_name;
+      document.getElementById('userAvatar').textContent = u.full_name.charAt(0).toUpperCase();
+      loadEvents();
+    }
+
+    // ─── Load Events ──────────────────────────────────────
+    async function loadEvents() {
+      var res = await apiGet('/events');
+      if (!res || !res.success) { showToast('Failed to load events.', 'error'); return; }
+      renderTable(res.data);
+    }
+
+    function renderTable(events) {
+      var tbody = document.getElementById('eventsBody');
+      if (events.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">📅</div><p>No events yet. Create one!</p></div></td></tr>';
+        return;
+      }
+      tbody.innerHTML = events.map(function(e) {
+        var seatPct = e.total_seats > 0 ? Math.round(((e.total_seats - e.available_seats) / e.total_seats) * 100) : 0;
+        var barColor = seatPct >= 90 ? 'var(--accent)' : seatPct >= 70 ? 'var(--warning-dark)' : 'var(--success)';
+        var statusBadge = e.status === 'Active' ? 'badge-active' : e.status === 'Cancelled' ? 'badge-escalated' : 'badge-resolved';
+        var regCount = e.registration_count || 0;
+
+        var actions = '';
+        if (e.status === 'Active') {
+          actions = '<button class="btn btn-sm btn-outline" onclick="viewRegistrations(\'' + e.id + '\',\'' + esc(e.title) + '\')">👥</button> ' +
+                    '<button class="btn btn-sm btn-danger" onclick="cancelEvent(\'' + e.id + '\',\'' + esc(e.title) + '\')">✕</button>';
+        } else if (e.status === 'Cancelled' && regCount === 0) {
+          actions = '<button class="btn btn-sm btn-danger" onclick="deleteEvent(\'' + e.id + '\')">🗑️</button>';
+        } else {
+          actions = '<span style="color:var(--text-muted);font-size:0.82rem;">—</span>';
+        }
+
+        return '<tr>' +
+          '<td><strong>' + esc(e.title) + '</strong></td>' +
+          '<td>' + formatDateTime(e.event_date) + '</td>' +
+          '<td>' + esc(e.location) + '</td>' +
+          '<td>' +
+            '<div class="seat-cell">' +
+              '<span class="seat-text">' + (e.total_seats - e.available_seats) + '/' + e.total_seats + '</span>' +
+              '<div class="seat-bar"><div class="seat-bar-fill" style="width:' + seatPct + '%;background:' + barColor + ';"></div></div>' +
+            '</div>' +
+          '</td>' +
+          '<td><span class="badge ' + statusBadge + '">' + e.status + '</span></td>' +
+          '<td><span class="reg-count-badge">' + regCount + '</span></td>' +
+          '<td class="actions-cell">' + actions + '</td>' +
+        '</tr>';
+      }).join('');
+    }
+
+    function esc(s) {
+      if (!s) return '';
+      var d = document.createElement('div'); d.textContent = s; return d.innerHTML;
+    }
+
+    // ─── Create Event Modal ───────────────────────────────
+    function openCreateModal() {
+      document.getElementById('createModal').style.display = 'flex';
+      setTimeout(function() { document.getElementById('createPanel').classList.add('open'); }, 10);
+      document.getElementById('evTitle').focus();
+    }
+    function closeCreateModal() {
+      document.getElementById('createPanel').classList.remove('open');
+      setTimeout(function() {
+        document.getElementById('createModal').style.display = 'none';
+        document.getElementById('createForm').reset();
+      }, 300);
+    }
+    document.getElementById('createModal').addEventListener('click', function(e) { if (e.target === this) closeCreateModal(); });
+
+    async function submitEvent(e) {
+      e.preventDefault();
+      var btn = document.getElementById('submitBtn');
+      btn.disabled = true; btn.textContent = 'Creating...';
+
+      var res = await apiPost('/events', {
+        title: document.getElementById('evTitle').value.trim(),
+        description: document.getElementById('evDesc').value.trim(),
+        event_date: document.getElementById('evDate').value,
+        location: document.getElementById('evLocation').value.trim(),
+        total_seats: parseInt(document.getElementById('evSeats').value),
+      });
+
+      btn.disabled = false; btn.textContent = 'Create Event';
+
+      if (res && res.success) {
+        showToast('Event created!', 'success');
+        closeCreateModal();
+        loadEvents();
+      } else {
+        showToast(res ? res.message : 'Failed to create event.', 'error');
+      }
+    }
+
+    // ─── Cancel Event ─────────────────────────────────────
+    async function cancelEvent(eventId, title) {
+      if (!confirm('Cancel event "' + title + '"? All registered students will be notified.')) return;
+      var res = await apiPatch('/events/' + eventId + '/cancel');
+      if (res && res.success) {
+        showToast(res.message, 'success');
+        loadEvents();
+      } else {
+        showToast(res ? res.message : 'Failed to cancel.', 'error');
+      }
+    }
+
+    // ─── Delete Event ─────────────────────────────────────
+    async function deleteEvent(eventId) {
+      if (!confirm('Permanently delete this event?')) return;
+      var res = await apiDelete('/events/' + eventId);
+      if (res && res.success) {
+        showToast(res.message, 'success');
+        loadEvents();
+      } else {
+        showToast(res ? res.message : 'Failed to delete.', 'error');
+      }
+    }
+
+    // ─── View Registrations Panel ─────────────────────────
+    async function viewRegistrations(eventId, title) {
+      document.getElementById('regTitle').textContent = 'Registered — ' + title;
+      document.getElementById('regOverlay').style.display = 'flex';
+      setTimeout(function() { document.getElementById('regPanel').classList.add('open'); }, 10);
+
+      var body = document.getElementById('regBody');
+      body.innerHTML = '<div class="loading-overlay"><div class="spinner"></div></div>';
+
+      var res = await apiGet('/events/' + eventId + '/registrations');
+      if (!res || !res.success) {
+        body.innerHTML = '<div class="empty-state"><p>Failed to load registrations.</p></div>';
+        return;
+      }
+
+      var regs = res.data;
+      if (regs.length === 0) {
+        body.innerHTML = '<div class="empty-state"><div class="empty-icon">👥</div><p>No registrations yet.</p></div>';
+        return;
+      }
+
+      body.innerHTML = '<div class="reg-list">' + regs.map(function(r, i) {
+        return '<div class="reg-list-item">' +
+          '<div class="reg-list-avatar">' + r.full_name.charAt(0).toUpperCase() + '</div>' +
+          '<div class="reg-list-info">' +
+            '<div class="reg-list-name">' + esc(r.full_name) + '</div>' +
+            '<div class="reg-list-email">' + esc(r.email) + (r.roll_number ? ' · ' + esc(r.roll_number) : '') + '</div>' +
+          '</div>' +
+          '<div class="reg-list-time">' + timeAgo(r.registered_at) + '</div>' +
+        '</div>';
+      }).join('') + '</div>' +
+      '<div class="reg-total">Total: ' + regs.length + ' student(s)</div>';
+    }
+
+    function closeRegPanel() {
+      document.getElementById('regPanel').classList.remove('open');
+      setTimeout(function() { document.getElementById('regOverlay').style.display = 'none'; }, 300);
+    }
+    document.getElementById('regOverlay').addEventListener('click', function(e) { if (e.target === this) closeRegPanel(); });
+  </script>
+
+  <style>
+    /* ─── Seat Cell ─────────────────────────────────────── */
+    .seat-cell { min-width: 100px; }
+    .seat-text { font-size: 0.85rem; font-weight: 600; }
+    .seat-bar { height: 5px; background: var(--bg-alt); border-radius: 3px; overflow: hidden; margin-top: 4px; }
+    .seat-bar-fill { height: 100%; border-radius: 3px; transition: width 0.6s ease; }
+
+    .reg-count-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      background: var(--bg); padding: 2px 10px; border-radius: 6px;
+      font-size: 0.85rem; font-weight: 700;
+    }
+    .actions-cell { white-space: nowrap; }
+    .actions-cell .btn { padding: 6px 10px; font-size: 0.82rem; }
+
+    /* ─── Modal ────────────────────────────────────────── */
+    .modal-overlay {
+      position: fixed; top:0;left:0;right:0;bottom:0;
+      background: rgba(0,0,0,0.5); backdrop-filter: blur(4px);
+      z-index: 200; display: flex; align-items: center; justify-content: center; padding: 24px;
+      animation: fadeIn 0.2s ease;
+    }
+    @keyframes fadeIn { from{opacity:0;} to{opacity:1;} }
+
+    .modal-panel {
+      background: var(--card-bg); border-radius: 16px; width: 100%; max-width: 580px;
+      box-shadow: 0 24px 80px rgba(0,0,0,0.2);
+      transform: translateY(30px) scale(0.96); opacity: 0;
+      transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+      max-height: 90vh; overflow-y: auto;
+    }
+    .modal-panel.open { transform: translateY(0) scale(1); opacity: 1; }
+    .modal-header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 24px 28px; border-bottom: 1px solid var(--border);
+    }
+    .modal-header h3 { font-size: 1.15rem; font-weight: 700; }
+    .modal-close {
+      width: 36px; height: 36px; border: none; background: var(--bg);
+      border-radius: 10px; font-size: 20px; cursor: pointer; display: flex;
+      align-items: center; justify-content: center; transition: var(--transition); color: var(--text-secondary); flex-shrink: 0;
+    }
+    .modal-close:hover { background: #f8d7da; color: var(--accent); }
+    .modal-body { padding: 24px 28px; }
+    .modal-footer {
+      padding: 16px 28px 24px; display: flex; justify-content: flex-end; gap: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .form-row { display: flex; gap: 16px; }
+    .form-textarea { padding: 14px; padding-left: 14px; resize: vertical; min-height: 80px; }
+
+    /* ─── Registration Side Panel ──────────────────────── */
+    .detail-overlay {
+      position: fixed; top:0;left:0;right:0;bottom:0;
+      background: rgba(0,0,0,0.4); backdrop-filter: blur(4px);
+      z-index: 200; display: flex; justify-content: flex-end;
+      animation: fadeIn 0.2s ease;
+    }
+    .detail-panel {
+      width: 440px; max-width: 90vw; height: 100vh;
+      background: var(--card-bg); box-shadow: -8px 0 40px rgba(0,0,0,0.15);
+      display: flex; flex-direction: column;
+      transform: translateX(100%); transition: transform 0.3s cubic-bezier(0.4,0,0.2,1);
+      overflow-y: auto;
+    }
+    .detail-panel.open { transform: translateX(0); }
+    .detail-header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 24px 28px; border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; background: var(--card-bg); z-index: 5;
+    }
+    .detail-header h3 { font-size: 1.05rem; font-weight: 700; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding-right:12px; }
+    .detail-body { padding: 24px 28px; flex: 1; }
+
+    .reg-list { display: flex; flex-direction: column; }
+    .reg-list-item {
+      display: flex; align-items: center; gap: 12px; padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .reg-list-item:last-child { border-bottom: none; }
+    .reg-list-avatar {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary-light), var(--info));
+      color: white; display: flex; align-items: center; justify-content: center;
+      font-size: 0.85rem; font-weight: 700; flex-shrink: 0;
+    }
+    .reg-list-info { flex: 1; }
+    .reg-list-name { font-size: 0.9rem; font-weight: 600; }
+    .reg-list-email { font-size: 0.78rem; color: var(--text-muted); }
+    .reg-list-time { font-size: 0.75rem; color: var(--text-muted); white-space: nowrap; }
+    .reg-total {
+      padding: 12px 0; margin-top: 12px; border-top: 1px solid var(--border);
+      font-size: 0.85rem; font-weight: 700; color: var(--text-secondary);
+    }
+
+    @media (max-width: 768px) {
+      .form-row { flex-direction: column; gap: 0; }
+      .content-header { flex-direction: column !important; }
+      .detail-panel { width: 100%; max-width: 100%; }
+    }
+  </style>
+</body>
+</html>

@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Events — CUSIT Smart Campus</title>
+  <meta name="description" content="Browse and register for campus events. View your registration history.">
+  <link rel="stylesheet" href="/css/main.css">
+</head>
+<body>
+  <div class="dashboard-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="brand-icon">🎓</div>
+          <div class="brand-text">
+            <h3>Smart Campus</h3>
+            <span>Student Portal</span>
+          </div>
+        </div>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section">
+          <div class="nav-section-title">Main</div>
+          <a class="nav-item" href="/student/dashboard.html">
+            <span class="nav-icon">📊</span> Dashboard
+          </a>
+        </div>
+        <div class="nav-section">
+          <div class="nav-section-title">Services</div>
+          <a class="nav-item" href="/student/complaints.html">
+            <span class="nav-icon">📋</span> My Complaints
+          </a>
+          <a class="nav-item active" href="/student/events.html">
+            <span class="nav-icon">📅</span> Events
+          </a>
+          <a class="nav-item" href="#fyp">
+            <span class="nav-icon">🔬</span> FYP Project
+          </a>
+          <a class="nav-item" href="#notifications">
+            <span class="nav-icon">🔔</span> Notifications
+          </a>
+        </div>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="sidebar-user">
+          <div class="avatar" id="userAvatar">S</div>
+          <div class="user-info">
+            <div class="name" id="sidebarName">Student</div>
+            <div class="role">Student</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-content">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+          <div>
+            <h1>Events</h1>
+            <span class="breadcrumb">Home / Events</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button class="notif-btn" title="Notifications">🔔</button>
+          <span class="user-greeting">Hello, <strong id="topbarName">Student</strong></span>
+          <button class="logout-btn" onclick="logout()">Logout</button>
+        </div>
+      </header>
+
+      <div class="content">
+        <div class="content-header">
+          <h2>Campus Events 📅</h2>
+          <p>Discover and register for upcoming events.</p>
+        </div>
+
+        <!-- Tabs -->
+        <div class="ev-tabs">
+          <button class="ev-tab active" onclick="switchTab('events')" id="tabEvents">🎉 All Events</button>
+          <button class="ev-tab" onclick="switchTab('registrations')" id="tabRegistrations">✅ My Registrations</button>
+        </div>
+
+        <!-- All Events Grid -->
+        <div id="eventsView">
+          <div class="loading-overlay"><div class="spinner"></div></div>
+        </div>
+
+        <!-- My Registrations -->
+        <div id="registrationsView" style="display:none;">
+          <div class="loading-overlay"><div class="spinner"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/toast.js"></script>
+  <script src="/js/api.js"></script>
+  <script>
+    var user = requireAuth('student');
+    if (user) { initPage(user); }
+
+    function initPage(u) {
+      var fn = u.full_name.split(' ')[0];
+      document.getElementById('topbarName').textContent = fn;
+      document.getElementById('sidebarName').textContent = u.full_name;
+      document.getElementById('userAvatar').textContent = u.full_name.charAt(0).toUpperCase();
+      loadEvents();
+    }
+
+    function switchTab(tab) {
+      document.getElementById('tabEvents').classList.toggle('active', tab === 'events');
+      document.getElementById('tabRegistrations').classList.toggle('active', tab === 'registrations');
+      document.getElementById('eventsView').style.display = tab === 'events' ? '' : 'none';
+      document.getElementById('registrationsView').style.display = tab === 'registrations' ? '' : 'none';
+      if (tab === 'registrations') loadRegistrations();
+      else loadEvents();
+    }
+
+    // ─── Load Events ──────────────────────────────────────
+    async function loadEvents() {
+      var res = await apiGet('/events');
+      if (!res || !res.success) { showToast('Failed to load events.', 'error'); return; }
+      renderEventCards(res.data);
+    }
+
+    function renderEventCards(events) {
+      var c = document.getElementById('eventsView');
+      if (events.length === 0) {
+        c.innerHTML = '<div class="empty-state"><div class="empty-icon">📅</div><p>No upcoming events.</p></div>';
+        return;
+      }
+      c.innerHTML = '<div class="ev-grid">' + events.map(function(e) {
+        var seatPct = e.total_seats > 0 ? ((e.total_seats - e.available_seats) / e.total_seats * 100) : 100;
+        var lowSeats = e.available_seats > 0 && e.available_seats <= Math.ceil(e.total_seats * 0.1);
+        var full = e.available_seats <= 0;
+        var evDate = new Date(e.event_date);
+        var monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        var dayNames = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+        var regBtn = '';
+        if (e.status !== 'Active') {
+          regBtn = '<button class="btn ev-btn ev-btn-disabled" disabled>Cancelled</button>';
+        } else if (e.is_registered) {
+          regBtn = '<button class="btn ev-btn ev-btn-registered" onclick="cancelReg(\'' + e.id + '\',event)">Registered ✓</button>';
+        } else if (full) {
+          regBtn = '<button class="btn ev-btn ev-btn-disabled" disabled>Full</button>';
+        } else {
+          regBtn = '<button class="btn ev-btn ev-btn-register" onclick="registerEvent(\'' + e.id + '\',event)">Register</button>';
+        }
+
+        var seatWarning = '';
+        if (lowSeats) {
+          seatWarning = '<div class="ev-seat-warn">⚠️ Only ' + e.available_seats + ' seat' + (e.available_seats !== 1 ? 's' : '') + ' left!</div>';
+        }
+        if (full) {
+          seatWarning = '<div class="ev-seat-full">Event Full</div>';
+        }
+
+        return '<div class="ev-card ' + (full ? 'ev-card-full' : '') + (e.is_registered ? ' ev-card-registered' : '') + '">' +
+          '<div class="ev-card-date-strip">' +
+            '<div class="ev-date-month">' + monthNames[evDate.getMonth()] + '</div>' +
+            '<div class="ev-date-day">' + evDate.getDate() + '</div>' +
+            '<div class="ev-date-weekday">' + dayNames[evDate.getDay()] + '</div>' +
+          '</div>' +
+          '<div class="ev-card-body">' +
+            '<h4 class="ev-title">' + esc(e.title) + '</h4>' +
+            '<div class="ev-meta">' +
+              '<span>📍 ' + esc(e.location) + '</span>' +
+              '<span>🕐 ' + evDate.toLocaleTimeString('en-US', {hour:'2-digit',minute:'2-digit'}) + '</span>' +
+            '</div>' +
+            (e.description ? '<p class="ev-desc">' + esc(e.description) + '</p>' : '') +
+            '<div class="ev-seats-bar">' +
+              '<div class="ev-seats-info">' +
+                '<span>🎟️ ' + e.available_seats + '/' + e.total_seats + ' seats</span>' +
+                '<span>' + Math.round(seatPct) + '% filled</span>' +
+              '</div>' +
+              '<div class="ev-progress"><div class="ev-progress-fill" style="width:' + seatPct + '%;background:' + (seatPct >= 90 ? 'var(--accent)' : seatPct >= 70 ? 'var(--warning-dark)' : 'var(--success)') + ';"></div></div>' +
+            '</div>' +
+            seatWarning +
+            regBtn +
+          '</div>' +
+        '</div>';
+      }).join('') + '</div>';
+    }
+
+    // ─── Register / Cancel ─────────────────────────────
+    async function registerEvent(eventId, ev) {
+      var btn = ev.target;
+      btn.disabled = true; btn.textContent = 'Registering...';
+      var res = await apiPost('/events/' + eventId + '/register');
+      if (res && res.success) {
+        showToast(res.message, 'success');
+        loadEvents();
+      } else {
+        showToast(res ? res.message : 'Failed to register.', 'error');
+        btn.disabled = false; btn.textContent = 'Register';
+      }
+    }
+
+    async function cancelReg(eventId, ev) {
+      if (!confirm('Cancel your registration for this event?')) return;
+      var btn = ev.target;
+      btn.disabled = true; btn.textContent = 'Cancelling...';
+      var res = await apiDelete('/events/' + eventId + '/register');
+      if (res && res.success) {
+        showToast(res.message, 'success');
+        loadEvents();
+      } else {
+        showToast(res ? res.message : 'Failed to cancel.', 'error');
+        btn.disabled = false; btn.textContent = 'Registered ✓';
+      }
+    }
+
+    // ─── My Registrations ──────────────────────────────
+    async function loadRegistrations() {
+      var res = await apiGet('/events/my-registrations');
+      var c = document.getElementById('registrationsView');
+      if (!res || !res.success) { showToast('Failed to load registrations.', 'error'); return; }
+      var regs = res.data;
+      if (regs.length === 0) {
+        c.innerHTML = '<div class="empty-state"><div class="empty-icon">✅</div><p>No registrations yet.</p><p style="color:var(--text-muted);font-size:0.85rem;margin-top:8px;">Browse events and register to see them here.</p></div>';
+        return;
+      }
+      c.innerHTML = '<div class="reg-timeline">' + regs.map(function(r) {
+        var evDate = new Date(r.event_date);
+        var regDate = new Date(r.registered_at);
+        var statusClass = r.status === 'Active' ? 'badge-active' : r.status === 'Cancelled' ? 'badge-escalated' : 'badge-resolved';
+        return '<div class="reg-item">' +
+          '<div class="reg-dot"></div>' +
+          '<div class="reg-content">' +
+            '<div class="reg-header">' +
+              '<h4>' + esc(r.title) + '</h4>' +
+              '<span class="badge ' + statusClass + '">' + r.status + '</span>' +
+            '</div>' +
+            '<div class="reg-details">' +
+              '<span>📍 ' + esc(r.location) + '</span>' +
+              '<span>📅 ' + formatDate(r.event_date) + '</span>' +
+              '<span>🎟️ ' + r.available_seats + '/' + r.total_seats + ' seats left</span>' +
+            '</div>' +
+            '<div class="reg-time">Registered ' + timeAgo(r.registered_at) + '</div>' +
+          '</div>' +
+        '</div>';
+      }).join('') + '</div>';
+    }
+
+    function esc(s) {
+      if (!s) return '';
+      var d = document.createElement('div'); d.textContent = s; return d.innerHTML;
+    }
+  </script>
+
+  <style>
+    /* ─── Tabs ──────────────────────────────────────────── */
+    .ev-tabs {
+      display: flex; gap: 8px; margin-bottom: 24px;
+    }
+    .ev-tab {
+      padding: 10px 20px; border: 1.5px solid var(--border); border-radius: 8px;
+      background: var(--card-bg); font-size: 0.88rem; font-weight: 600;
+      cursor: pointer; transition: var(--transition); color: var(--text-secondary);
+      font-family: inherit;
+    }
+    .ev-tab:hover { border-color: var(--primary); color: var(--primary); }
+    .ev-tab.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+    /* ─── Event Grid ───────────────────────────────────── */
+    .ev-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .ev-card {
+      background: var(--card-bg); border-radius: var(--radius);
+      box-shadow: var(--shadow); border: 1px solid var(--border);
+      overflow: hidden; transition: var(--transition);
+      display: flex; flex-direction: column;
+      animation: fadeInUp 0.3s ease;
+    }
+    .ev-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); }
+    .ev-card-full { opacity: 0.7; }
+    .ev-card-registered { border-color: var(--success); }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .ev-card-date-strip {
+      background: linear-gradient(135deg, var(--primary), var(--primary-light));
+      padding: 16px; text-align: center; color: white;
+    }
+    .ev-date-month { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1.5px; opacity: 0.8; font-weight: 600; }
+    .ev-date-day { font-size: 2rem; font-weight: 800; line-height: 1.1; }
+    .ev-date-weekday { font-size: 0.78rem; opacity: 0.7; }
+
+    .ev-card-body { padding: 20px; flex: 1; display: flex; flex-direction: column; }
+    .ev-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 8px; color: var(--text); }
+    .ev-meta { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 10px; }
+    .ev-desc {
+      font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5; margin-bottom: 14px;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+
+    .ev-seats-bar { margin-bottom: 12px; }
+    .ev-seats-info { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--text-muted); margin-bottom: 4px; }
+    .ev-progress { height: 6px; background: var(--bg-alt); border-radius: 3px; overflow: hidden; }
+    .ev-progress-fill { height: 100%; border-radius: 3px; transition: width 0.6s ease; }
+
+    .ev-seat-warn {
+      padding: 6px 12px; background: #fff3cd; border: 1px solid #ffc107;
+      border-radius: 6px; font-size: 0.78rem; font-weight: 600; color: #856404;
+      margin-bottom: 12px; text-align: center; animation: pulse 2s infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.7;} }
+
+    .ev-seat-full {
+      padding: 6px 12px; background: #f8d7da; border: 1px solid var(--accent);
+      border-radius: 6px; font-size: 0.78rem; font-weight: 700; color: #721c24;
+      margin-bottom: 12px; text-align: center;
+    }
+
+    /* Buttons */
+    .ev-btn {
+      width: 100%; margin-top: auto; padding: 10px; font-size: 0.88rem;
+      font-weight: 700; border-radius: 8px; cursor: pointer; transition: var(--transition);
+    }
+    .ev-btn-register {
+      background: linear-gradient(135deg, var(--primary), var(--primary-light));
+      color: white; border: none;
+    }
+    .ev-btn-register:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(26,60,110,0.3); }
+    .ev-btn-registered {
+      background: var(--success); color: white; border: none;
+    }
+    .ev-btn-registered:hover { background: var(--danger); }
+    .ev-btn-disabled {
+      background: var(--bg-alt); color: var(--text-muted); border: none; cursor: not-allowed;
+    }
+
+    /* ─── Registration Timeline ────────────────────────── */
+    .reg-timeline { display: flex; flex-direction: column; gap: 0; }
+    .reg-item {
+      display: flex; gap: 16px; padding: 20px 0;
+      border-bottom: 1px solid var(--border); position: relative;
+    }
+    .reg-item:last-child { border-bottom: none; }
+    .reg-dot {
+      width: 12px; height: 12px; border-radius: 50%;
+      background: var(--primary); margin-top: 6px; flex-shrink: 0;
+      box-shadow: 0 0 0 4px rgba(26,60,110,0.1);
+    }
+    .reg-item::before {
+      content: ''; position: absolute; left: 5px; top: 24px;
+      width: 2px; height: calc(100% - 18px); background: var(--border);
+    }
+    .reg-item:last-child::before { display: none; }
+    .reg-content { flex: 1; }
+    .reg-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+    .reg-header h4 { font-size: 1rem; font-weight: 700; }
+    .reg-details { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 4px; }
+    .reg-time { font-size: 0.78rem; color: var(--text-muted); }
+
+    @media (max-width: 1024px) { .ev-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 768px) {
+      .ev-grid { grid-template-columns: 1fr; }
+      .ev-tabs { flex-wrap: wrap; }
+    }
+  </style>
+</body>
+</html>

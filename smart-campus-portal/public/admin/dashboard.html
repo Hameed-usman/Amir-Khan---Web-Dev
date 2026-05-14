@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard — CUSIT Smart Campus</title>
+  <link rel="stylesheet" href="/css/main.css">
+</head>
+<body>
+  <div class="dashboard-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="brand-icon">🎓</div>
+          <div class="brand-text">
+            <h3>Smart Campus</h3>
+            <span>Admin Panel</span>
+          </div>
+        </div>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section">
+          <div class="nav-section-title">Main</div>
+          <a class="nav-item active" href="/admin/dashboard.html"><span class="nav-icon">📊</span> Dashboard</a>
+        </div>
+        <div class="nav-section">
+          <div class="nav-section-title">Management</div>
+          <a class="nav-item" href="/admin/complaints.html"><span class="nav-icon">📋</span> Complaints</a>
+          <a class="nav-item" href="/admin/events.html"><span class="nav-icon">📅</span> Events</a>
+          <a class="nav-item" href="/admin/fyp.html"><span class="nav-icon">🔬</span> FYP Reviews</a>
+          <a class="nav-item" href="/admin/announcements.html"><span class="nav-icon">📢</span> Announcements</a>
+        </div>
+        <div class="nav-section">
+          <div class="nav-section-title">System</div>
+          <a class="nav-item" href="/admin/audit.html"><span class="nav-icon">🛡️</span> Audit Logs</a>
+        </div>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="sidebar-user">
+          <div class="avatar" id="userAvatar">A</div>
+          <div class="user-info">
+            <div class="name" id="sidebarName">Admin</div>
+            <div class="role">Administrator</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-content">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+          <div>
+            <h1>Dashboard</h1>
+            <span class="breadcrumb">Home / Dashboard Analytics</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="user-greeting">Hello, <strong id="topbarName">Admin</strong></span>
+          <button class="logout-btn" onclick="logout()">Logout</button>
+        </div>
+      </header>
+
+      <div class="content">
+        <!-- Smart Bonus 1: Escalation Banner -->
+        <div id="escalationBanner" style="display:none; background:var(--accent); color:white; padding:16px 20px; border-radius:12px; margin-bottom:24px; display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="window.location.href='/admin/complaints.html'">
+          <div style="display:flex; align-items:center; gap:12px; font-weight:600;">
+            <span style="font-size:1.5rem;">⚠️</span>
+            <span id="escalationBannerText">0 complaints are overdue and escalated. Review now →</span>
+          </div>
+          <button style="background:rgba(255,255,255,0.2); border:none; color:white; padding:6px 12px; border-radius:6px; cursor:pointer;">Go to Complaints</button>
+        </div>
+
+        <!-- Skeletons Container -->
+        <div id="dashboardSkeletons"></div>
+
+        <!-- Actual Dashboard Content -->
+        <div id="dashboardContent" style="display:none;">
+          
+          <!-- Summary Cards -->
+          <div class="grid-4" style="margin-bottom:24px;">
+            <div class="stat-card">
+              <div class="stat-icon" style="background:rgba(230,57,70,0.1); color:var(--accent);">📋</div>
+              <div class="stat-content">
+                <div class="stat-value" id="statComplaints">0</div>
+                <div class="stat-label">Pending Complaints</div>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon" style="background:rgba(26,60,110,0.1); color:var(--primary);">📅</div>
+              <div class="stat-content">
+                <div class="stat-value" id="statEvents">0</div>
+                <div class="stat-label" id="statEventsSub">Active Events</div>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon" style="background:rgba(244,162,97,0.1); color:var(--warning);">🔬</div>
+              <div class="stat-content">
+                <div class="stat-value" id="statFyp">0</div>
+                <div class="stat-label">FYP Pending Review</div>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon" style="background:rgba(42,157,143,0.1); color:var(--success);">👥</div>
+              <div class="stat-content">
+                <div class="stat-value" id="statStudents">0</div>
+                <div class="stat-label">Total Students</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:2fr 1fr; gap:24px; margin-bottom:24px;">
+            <!-- Priority Heatmap -->
+            <div class="section-card">
+              <div class="section-header"><h3>Complaint Priority Heatmap</h3></div>
+              <div class="section-body">
+                <p style="margin-bottom:16px; font-size:0.9rem; color:var(--text-secondary);">Visual breakdown of all complaints by priority level.</p>
+                <div class="heatmap-container" id="heatmapContainer">
+                  <!-- Rendered dynamically -->
+                </div>
+                <div class="heatmap-legend">
+                  <div><span style="background:var(--accent);"></span> Critical</div>
+                  <div><span style="background:var(--warning);"></span> High</div>
+                  <div><span style="background:var(--primary);"></span> Medium</div>
+                  <div><span style="background:var(--text-muted);"></span> Low</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Upcoming Events -->
+            <div class="section-card">
+              <div class="section-header"><h3>Upcoming Events</h3></div>
+              <div class="section-body" id="upcomingEventsContainer" style="display:flex; flex-direction:column; gap:16px;">
+                <!-- Rendered dynamically -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Recent Activity Timeline -->
+          <div class="section-card">
+            <div class="section-header">
+              <h3>Recent System Activity</h3>
+              <a href="/admin/audit.html" class="btn btn-sm btn-outline">View All Logs</a>
+            </div>
+            <div class="section-body">
+              <div class="timeline" id="activityTimeline">
+                <!-- Rendered dynamically -->
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/toast.js"></script>
+  <script src="/js/api.js"></script>
+  <script>
+    const user = requireAuth('admin');
+    if (user) initPage(user);
+
+    async function initPage(u) {
+      document.getElementById('topbarName').textContent = u.full_name.split(' ')[0];
+      document.getElementById('sidebarName').textContent = u.full_name;
+      document.getElementById('userAvatar').textContent = u.full_name.charAt(0).toUpperCase();
+
+      showSkeleton('dashboardSkeletons', 4); // Show 4 skeletons
+      
+      const res = await apiGet('/dashboard/admin');
+      
+      hideSkeleton('dashboardSkeletons');
+      document.getElementById('dashboardContent').style.display = 'block';
+
+      if (res && res.success) {
+        renderDashboard(res.data);
+      } else {
+        showToast('Failed to load dashboard data', 'error');
+      }
+    }
+
+    function renderDashboard(d) {
+      // 1. Stats
+      document.getElementById('statComplaints').textContent = d.complaints.pending;
+      document.getElementById('statEvents').textContent = d.events.active;
+      document.getElementById('statEventsSub').textContent = `Active Events (${d.events.full_events} full)`;
+      document.getElementById('statFyp').textContent = d.fyp.pending_review;
+      document.getElementById('statStudents').textContent = d.students.total;
+
+      // 2. Escalation Banner
+      if (d.escalationAlerts.length > 0) {
+        const banner = document.getElementById('escalationBanner');
+        banner.style.display = 'flex';
+        document.getElementById('escalationBannerText').textContent = `${d.escalationAlerts.length} complaints are overdue and escalated. Review now →`;
+      }
+
+      // 3. Priority Heatmap
+      const hm = d.priorityHeatmap;
+      const totalHm = Object.values(hm).reduce((a, b) => a + b, 0);
+      const heatmapEl = document.getElementById('heatmapContainer');
+      
+      if (totalHm === 0) {
+        heatmapEl.innerHTML = `
+          <div class="empty-state" style="padding:20px 0;">
+            <div class="empty-icon">📊</div>
+            <p>No complaints submitted yet.</p>
+          </div>
+        `;
+      } else {
+        heatmapEl.innerHTML = `
+          <div class="heatmap-block hm-critical" style="flex-grow: ${Math.max(1, hm.Critical)}">${hm.Critical > 0 ? hm.Critical : ''}</div>
+          <div class="heatmap-block hm-high" style="flex-grow: ${Math.max(1, hm.High)}">${hm.High > 0 ? hm.High : ''}</div>
+          <div class="heatmap-block hm-medium" style="flex-grow: ${Math.max(1, hm.Medium)}">${hm.Medium > 0 ? hm.Medium : ''}</div>
+          <div class="heatmap-block hm-low" style="flex-grow: ${Math.max(1, hm.Low)}">${hm.Low > 0 ? hm.Low : ''}</div>
+        `;
+      }
+
+      // 4. Upcoming Events
+      const evEl = document.getElementById('upcomingEventsContainer');
+      if (d.upcomingEvents.length === 0) {
+        evEl.innerHTML = `
+          <div class="empty-state" style="padding:20px 0;">
+            <div class="empty-icon">📅</div>
+            <p>No upcoming active events.</p>
+          </div>
+        `;
+      } else {
+        evEl.innerHTML = d.upcomingEvents.map(ev => `
+          <div style="border:1px solid var(--border); border-radius:8px; padding:12px;">
+            <div style="font-weight:600; margin-bottom:4px; font-size:0.95rem;">${escapeHtml(ev.title)}</div>
+            <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:8px;">${new Date(ev.event_date).toLocaleDateString()} • ${escapeHtml(ev.location)}</div>
+            ${renderSeatBar(ev.available_seats, ev.total_seats)}
+          </div>
+        `).join('');
+      }
+
+      // 5. Activity Timeline
+      const tlEl = document.getElementById('activityTimeline');
+      if (d.recentActivity.length === 0) {
+        tlEl.innerHTML = `
+          <div class="empty-state" style="padding:40px 0;">
+            <div class="empty-icon">🛡️</div>
+            <p>No recent activity found.</p>
+          </div>
+        `;
+      } else {
+        tlEl.innerHTML = d.recentActivity.map(act => {
+          const initials = (act.full_name || 'System').substring(0, 2).toUpperCase();
+          const actionText = act.action.replace(/_/g, ' ');
+          
+          let colorClass = 'tl-blue';
+          if (act.action.includes('CREATED') || act.action.includes('APPROVED')) colorClass = 'tl-green';
+          if (act.action.includes('DELETED') || act.action.includes('REJECTED') || act.action.includes('ESCALATED')) colorClass = 'tl-red';
+
+          return `
+            <div class="tl-item">
+              <div class="tl-avatar ${colorClass}">${initials}</div>
+              <div class="tl-content">
+                <div class="tl-action"><strong>${escapeHtml(act.full_name || 'System')}</strong> performed <em>${actionText}</em></div>
+                <div class="tl-time">${timeAgo(act.created_at)}</div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function escapeHtml(s) { if (!s) return ''; const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+  </script>
+
+  <style>
+    /* Heatmap */
+    .heatmap-container { display:flex; width:100%; height:60px; border-radius:12px; overflow:hidden; box-shadow:inset 0 2px 4px rgba(0,0,0,0.05); }
+    .heatmap-block { display:flex; align-items:center; justify-content:center; color:white; font-weight:700; font-size:1.1rem; transition:flex-grow 0.5s ease; border-right:1px solid rgba(255,255,255,0.2); }
+    .heatmap-block:last-child { border-right:none; }
+    .hm-critical { background:var(--accent); }
+    .hm-high { background:var(--warning); }
+    .hm-medium { background:var(--primary); }
+    .hm-low { background:var(--text-muted); }
+    .heatmap-legend { display:flex; gap:16px; margin-top:12px; font-size:0.8rem; color:var(--text-muted); justify-content:center; }
+    .heatmap-legend span { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:4px; }
+
+    /* Timeline */
+    .timeline { position:relative; padding-left:24px; }
+    .timeline::before { content:''; position:absolute; top:0; bottom:0; left:39px; width:2px; background:var(--border); }
+    .tl-item { display:flex; gap:16px; margin-bottom:20px; position:relative; }
+    .tl-avatar { width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:white; font-size:0.75rem; font-weight:700; z-index:2; border:3px solid var(--card-bg); flex-shrink:0; }
+    .tl-green { background:var(--success); }
+    .tl-blue { background:var(--primary); }
+    .tl-red { background:var(--accent); }
+    .tl-content { flex:1; padding-top:4px; }
+    .tl-action { font-size:0.9rem; color:var(--text); line-height:1.4; }
+    .tl-time { font-size:0.75rem; color:var(--text-muted); margin-top:4px; }
+  </style>
+</body>
+</html>

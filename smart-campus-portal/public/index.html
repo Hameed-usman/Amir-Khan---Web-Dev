@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="CUSIT Smart Campus Portal — Login to access your student or admin dashboard.">
+  <title>CUSIT Smart Campus Portal — Login</title>
+  <link rel="stylesheet" href="/css/main.css">
+</head>
+<body>
+  <div class="login-wrapper">
+    <!-- Left Branding -->
+    <div class="login-left">
+      <h1>CUSIT <span class="brand-accent">Smart Campus</span> Portal</h1>
+      <p>Your unified gateway to campus services — complaints, events, FYP management, and more. Designed for students and administrators.</p>
+      <div class="login-features">
+        <div class="feat"><div class="feat-icon">📋</div><span>File &amp; track complaints in real-time</span></div>
+        <div class="feat"><div class="feat-icon">🎓</div><span>Manage your Final Year Project seamlessly</span></div>
+        <div class="feat"><div class="feat-icon">📅</div><span>Discover &amp; register for campus events</span></div>
+        <div class="feat"><div class="feat-icon">🔔</div><span>Stay updated with announcements &amp; notifications</span></div>
+      </div>
+    </div>
+
+    <!-- Right Login Card -->
+    <div class="login-right">
+      <div class="login-card">
+        <div class="logo-section">
+          <div class="logo-icon">🎓</div>
+          <h2>Welcome Back</h2>
+          <p>Sign in to your campus account</p>
+        </div>
+
+        <div class="error-message" id="errorMessage"></div>
+
+        <form id="loginForm" autocomplete="on">
+          <div class="form-group">
+            <label for="email">Email Address</label>
+            <div class="input-wrapper">
+              <span class="input-icon">📧</span>
+              <input type="email" id="email" class="form-control" placeholder="you@cusit.edu.pk" required autocomplete="email">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="password">Password</label>
+            <div class="input-wrapper">
+              <span class="input-icon">🔒</span>
+              <input type="password" id="password" class="form-control" placeholder="Enter your password" required autocomplete="current-password">
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary" id="loginBtn">
+            <span id="loginBtnText">Sign In</span>
+            <span id="loginSpinner" style="display:none;" class="spinner" style="width:20px;height:20px;border-width:2px;"></span>
+          </button>
+        </form>
+
+        <div style="text-align:center;margin-top:20px;">
+          <p style="font-size:0.82rem;color:#636e72;">Demo Credentials</p>
+          <p style="font-size:0.78rem;color:#a0a4a8;margin-top:4px;">Admin: admin@cusit.edu.pk &nbsp;|&nbsp; Student: amir.student@cusit.edu.pk</p>
+          <p style="font-size:0.78rem;color:#a0a4a8;">Password: Admin@123</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/toast.js"></script>
+  <script src="/js/api.js"></script>
+  <script>
+    // If already logged in, redirect
+    (function() {
+      const user = getUser();
+      const token = getToken();
+      if (user && token) {
+        try {
+          const payload = JSON.parse(atob(token.split('.')[1]));
+          if (payload.exp * 1000 > Date.now()) {
+            window.location.href = user.role === 'admin' ? '/admin/dashboard.html' : '/student/dashboard.html';
+            return;
+          }
+        } catch(e) {}
+      }
+    })();
+
+    const form = document.getElementById('loginForm');
+    const errorEl = document.getElementById('errorMessage');
+    const loginBtn = document.getElementById('loginBtn');
+    const loginBtnText = document.getElementById('loginBtnText');
+
+    form.addEventListener('submit', async function(e) {
+      e.preventDefault();
+      errorEl.style.display = 'none';
+
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+
+      if (!email || !password) {
+        showError('Please enter both email and password.');
+        return;
+      }
+
+      // Show loading
+      loginBtn.disabled = true;
+      loginBtnText.textContent = 'Signing in...';
+
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+
+        const data = await res.json();
+
+        if (!res.ok || !data.success) {
+          showError(data.message || 'Login failed. Please try again.');
+          loginBtn.disabled = false;
+          loginBtnText.textContent = 'Sign In';
+          return;
+        }
+
+        // Save auth
+        saveAuth(data.data.token, data.data.user);
+        showToast('Login successful! Redirecting...', 'success');
+
+        // Redirect by role
+        setTimeout(function() {
+          const role = data.data.user.role;
+          window.location.href = role === 'admin' ? '/admin/dashboard.html' : '/student/dashboard.html';
+        }, 800);
+
+      } catch (err) {
+        showError('Network error. Please check your connection.');
+        loginBtn.disabled = false;
+        loginBtnText.textContent = 'Sign In';
+      }
+    });
+
+    function showError(msg) {
+      errorEl.textContent = msg;
+      errorEl.style.display = 'block';
+    }
+  </script>
+</body>
+</html>

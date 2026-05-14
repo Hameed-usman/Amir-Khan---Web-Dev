@@ -1,0 +1,25 @@
+{
+  "name": "smart-campus-portal",
+  "version": "1.0.0",
+  "description": "CUSIT Smart Campus Portal - Student & Admin Management System",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "nodemon server/index.js",
+    "seed": "node database/seed.js"
+  },
+  "keywords": ["campus", "portal", "cusit", "nodejs", "postgresql"],
+  "author": "Amir Khan",
+  "license": "ISC",
+  "dependencies": {
+    "bcrypt": "^5.1.1",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.0",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.13.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.4"
+  }
+}

@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Dashboard — CUSIT Smart Campus</title>
+  <link rel="stylesheet" href="/css/main.css">
+</head>
+<body>
+  <div class="dashboard-layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="brand-icon">🎓</div>
+          <div class="brand-text">
+            <h3>Smart Campus</h3>
+            <span>Student Portal</span>
+          </div>
+        </div>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section">
+          <div class="nav-section-title">Main</div>
+          <a class="nav-item active" href="/student/dashboard.html"><span class="nav-icon">📊</span> Dashboard</a>
+        </div>
+        <div class="nav-section">
+          <div class="nav-section-title">Services</div>
+          <a class="nav-item" href="/student/complaints.html"><span class="nav-icon">📋</span> My Complaints</a>
+          <a class="nav-item" href="/student/events.html"><span class="nav-icon">📅</span> Events</a>
+          <a class="nav-item" href="/student/fyp.html"><span class="nav-icon">🔬</span> FYP Project</a>
+          <a class="nav-item" href="/student/notifications.html">
+            <span class="nav-icon">🔔</span> Notifications
+            <span class="nav-badge" id="sidebarNotifs" style="display:none;">0</span>
+          </a>
+        </div>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="sidebar-user">
+          <div class="avatar" id="userAvatar">S</div>
+          <div class="user-info">
+            <div class="name" id="sidebarName">Student</div>
+            <div class="role">Student</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-content">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+          <div>
+            <h1>Dashboard</h1>
+            <span class="breadcrumb">Home / Overview</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button class="notif-btn" title="Notifications" onclick="window.location.href='/student/notifications.html'">
+            🔔<span class="badge" id="notifBadge" style="display:none;">0</span>
+          </button>
+          <span class="user-greeting">Hello, <strong id="topbarName">Student</strong></span>
+          <button class="logout-btn" onclick="logout()">Logout</button>
+        </div>
+      </header>
+
+      <div class="content">
+        <div class="content-header" style="margin-bottom:24px;">
+          <h2 id="greetingMsg" style="font-size:1.8rem; font-weight:700; color:var(--primary-dark);">Good morning!</h2>
+          <p>Here is an overview of your campus activities.</p>
+        </div>
+
+        <div id="dashboardSkeletons"></div>
+
+        <div id="dashboardContent" style="display:none;">
+          <!-- Summary Cards -->
+          <div class="grid-4" style="margin-bottom:24px;">
+            <div class="stat-card" style="cursor:pointer;" onclick="window.location.href='/student/complaints.html'">
+              <div class="stat-icon" style="background:rgba(230,57,70,0.1); color:var(--accent);">📋</div>
+              <div class="stat-content">
+                <div class="stat-value" id="statComplaints">0</div>
+                <div class="stat-label">Active Complaints</div>
+              </div>
+            </div>
+            <div class="stat-card" style="cursor:pointer;" onclick="window.location.href='/student/events.html'">
+              <div class="stat-icon" style="background:rgba(26,60,110,0.1); color:var(--primary);">📅</div>
+              <div class="stat-content">
+                <div class="stat-value" id="statEvents">0</div>
+                <div class="stat-label">Upcoming Events</div>
+              </div>
+            </div>
+            <div class="stat-card" style="cursor:pointer;" onclick="window.location.href='/student/fyp.html'">
+              <div class="stat-icon" style="background:rgba(244,162,97,0.1); color:var(--warning);">🔬</div>
+              <div class="stat-content">
+                <div class="stat-value" id="statFyp" style="font-size:1.1rem; line-height:36px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">No Group</div>
+                <div class="stat-label">FYP Status</div>
+              </div>
+            </div>
+            <div class="stat-card" style="cursor:pointer;" onclick="window.location.href='/student/notifications.html'">
+              <div class="stat-icon" style="background:rgba(42,157,143,0.1); color:var(--success);">🔔</div>
+              <div class="stat-content">
+                <div class="stat-value" id="statNotifs">0</div>
+                <div class="stat-label">Unread Notifications</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Actions & Announcements -->
+          <div style="display:grid; grid-template-columns:1fr 2fr; gap:24px;">
+            
+            <div class="section-card">
+              <div class="section-header"><h3>Quick Actions</h3></div>
+              <div class="section-body" style="display:flex; flex-direction:column; gap:12px;">
+                <button class="btn btn-outline" style="width:100%; justify-content:center;" onclick="window.location.href='/student/complaints.html'">+ Submit Complaint</button>
+                <button class="btn btn-outline" style="width:100%; justify-content:center;" onclick="window.location.href='/student/events.html'">🔍 Browse Events</button>
+                <button class="btn btn-outline" style="width:100%; justify-content:center;" onclick="window.location.href='/student/fyp.html'">🔬 View FYP</button>
+              </div>
+            </div>
+
+            <div class="section-card">
+              <div class="section-header"><h3>Recent Announcements</h3></div>
+              <div class="section-body" id="announcementsContainer" style="display:flex; flex-direction:column; gap:16px;">
+                <!-- Rendered dynamically -->
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/toast.js"></script>
+  <script src="/js/api.js"></script>
+  <script>
+    const user = requireAuth('student');
+    if (user) initPage(user);
+
+    async function initPage(u) {
+      document.getElementById('topbarName').textContent = u.full_name.split(' ')[0];
+      document.getElementById('sidebarName').textContent = u.full_name;
+      document.getElementById('userAvatar').textContent = u.full_name.charAt(0).toUpperCase();
+
+      // Time based greeting
+      const hour = new Date().getHours();
+      let greeting = 'Good evening';
+      if (hour < 12) greeting = 'Good morning';
+      else if (hour < 18) greeting = 'Good afternoon';
+      document.getElementById('greetingMsg').textContent = `${greeting}, ${u.full_name.split(' ')[0]}!`;
+
+      showSkeleton('dashboardSkeletons', 2);
+      
+      const res = await apiGet('/dashboard/student');
+      
+      hideSkeleton('dashboardSkeletons');
+      document.getElementById('dashboardContent').style.display = 'block';
+
+      if (res && res.success) {
+        renderDashboard(res.data);
+      } else {
+        showToast('Failed to load dashboard data', 'error');
+      }
+    }
+
+    function renderDashboard(d) {
+      document.getElementById('statComplaints').textContent = d.myComplaints.active;
+      document.getElementById('statEvents').textContent = d.myEvents.upcoming;
+      document.getElementById('statNotifs').textContent = d.unreadNotifications;
+      
+      if (d.myFyp) {
+        document.getElementById('statFyp').textContent = d.myFyp.status;
+      } else {
+        document.getElementById('statFyp').textContent = 'No Group';
+      }
+
+      const annEl = document.getElementById('announcementsContainer');
+      if (d.recentAnnouncements.length === 0) {
+        annEl.innerHTML = `
+          <div class="empty-state" style="padding:40px;">
+            <div class="empty-icon">📢</div>
+            <p>No recent announcements from administration.</p>
+          </div>
+        `;
+      } else {
+        annEl.innerHTML = d.recentAnnouncements.map(a => `
+          <div style="border-left:4px solid var(--primary); padding:12px 16px; background:var(--bg-alt); border-radius:0 8px 8px 0;">
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <strong style="color:var(--primary-dark);">${escapeHtml(a.title)}</strong>
+              <span style="font-size:0.75rem; color:var(--text-muted);">${timeAgo(a.created_at)}</span>
+            </div>
+            <div style="font-size:0.9rem; color:var(--text-secondary); line-height:1.4;">${escapeHtml(a.content)}</div>
+          </div>
+        `).join('');
+      }
+    }
+
+    function escapeHtml(s) { if (!s) return ''; const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+  </script>
+</body>
+</html>
